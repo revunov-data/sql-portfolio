@@ -1,0 +1,4 @@
+reg_channel,depositors,deposits_per_player,median_days_between,avg_deposit_uah,repeat_within_7d_pct
+mobile_web,1943,9.4,8,1816,48.6
+app,4770,9.2,8,1819,48.2
+desktop,1030,9.0,8,2361,49.0
