@@ -1,21 +1,23 @@
-# Интернет-магазин «Покупай»: продажи, воронка, корзина и лояльность на SQL (MySQL)
+# Online store "Pokupai": sales, funnel, basket and loyalty in SQL (MySQL)
 
-Портфолио-проект: аналитика e-commerce за январь 2024 — сентябрь 2026. Воронка сайта, повторные покупки и когорты, ABC-анализ, анализ корзины (support / confidence / lift), RFM, возвраты, эффект скидок, влияние скорости доставки на лояльность.
+**🇬🇧 English** · [🇺🇦 Українська](README.uk.md) · [🇷🇺 Русский](README.ru.md)
 
-**Стек:** MySQL 8.0 · CTE · оконные функции · WITH ROLLUP / GROUPING() · GROUP_CONCAT · EXISTS · хранимая процедура · представления · LOAD DATA.
+Portfolio project: e-commerce analytics for January 2024 — September 2026. Site funnel, repeat purchases and cohorts, ABC analysis, market basket analysis (support / confidence / lift), RFM, returns, discount effect, impact of delivery speed on loyalty.
 
-> Данные синтетические: магазин вымышленный, суммы в гривнах.
+**Stack:** MySQL 8.0 · CTE · window functions · WITH ROLLUP / GROUPING() · GROUP_CONCAT · EXISTS · stored procedure · views · LOAD DATA.
 
-## Данные
+> Synthetic data: the store is fictional, amounts in UAH.
 
-| Таблица | Строк | Что внутри |
+## Data
+
+| Table | Rows | What's inside |
 |---|---|---|
-| `customers` | 14 000 | регион, пол, год рождения, канал привлечения |
-| `products` | 240 | товары 8 категорий: цена, себестоимость, бренд |
-| `orders` | 24 967 | заказ: дата, статус, устройство, скидка, дата доставки, оплата |
-| `order_items` | 47 496 | позиции заказа: количество, цена со скидкой, себестоимость |
-| `returns` | 1 210 | возвраты с причиной и суммой |
-| `funnel_daily` | 9 994 | воронка сайта по дням × устройству × источнику трафика |
+| `customers` | 14 000 | region, gender, birth year, acquisition channel |
+| `products` | 240 | products in 8 categories: price, cost, brand |
+| `orders` | 24 967 | order: date, status, device, discount, delivery date, payment |
+| `order_items` | 47 496 | order items: quantity, discounted price, cost |
+| `returns` | 1 210 | returns with reason and amount |
+| `funnel_daily` | 9 994 | site funnel by day × device × traffic source |
 
 ```mermaid
 erDiagram
@@ -25,140 +27,140 @@ erDiagram
     orders ||--o{ returns : order_id
 ```
 
-## Как запустить
+## How to run
 
 ```bash
 mysql -u root -p < sql/01_schema.sql
-mysql --local-infile=1 -u root -p pokupai < sql/02_load.sql   # из корня репозитория; на сервере SET GLOBAL local_infile = 1
+mysql --local-infile=1 -u root -p pokupai < sql/02_load.sql   # from the repository root; on the server SET GLOBAL local_infile = 1
 mysql -u root -p pokupai < queries/06_market_basket.sql
 ```
 
-## Запросы и ключевые выводы
+## Queries and key findings
 
-### 00. Проверка качества данных
+### 00. Data quality check
 
-**Вопрос:** нет ли заказов без позиций, доставок до заказа и продаж ниже себестоимости?  
-**SQL-приёмы:** UNION ALL, NOT EXISTS, SUM(условие) — в MySQL булево выражение суммируется как 0/1  
-**Запрос:** [`queries/00_data_quality.sql`](queries/00_data_quality.sql)
+**Question:** are there orders without items, deliveries before the order, or sales below cost?  
+**SQL techniques:** UNION ALL, NOT EXISTS, SUM(condition) — in MySQL a boolean expression sums as 0/1  
+**Query:** [`queries/00_data_quality.sql`](queries/00_data_quality.sql)
 
-> **Вывод:** Заказов без позиций и доставок раньше заказа нет. Но 2 047 позиций проданы ниже себестоимости: это скидки 15–20% на низкомаржинальную электронику (подробнее в запросе 09).
+> **Finding:** There are no orders without items and no deliveries before the order. But 2,047 items were sold below cost: these are 15–20% discounts on low-margin electronics (see query 09).
 
-### 01. Продажи по месяцам 2026 года: заказы, выручка, средний чек, доля отмен и возвратов
+### 01. Monthly sales in 2026: orders, revenue, average order value, cancellation and return rates
 
-**Вопрос:** как растёт магазин и сколько теряем на отменах?  
-**SQL-приёмы:** DATE_FORMAT, агрегаты с условием (CASE), LAG  
-**Запрос:** [`queries/01_monthly_sales.sql`](queries/01_monthly_sales.sql)
+**Question:** how is the store growing and how much do we lose on cancellations?  
+**SQL techniques:** DATE_FORMAT, conditional aggregates (CASE), LAG  
+**Query:** [`queries/01_monthly_sales.sql`](queries/01_monthly_sales.sql)
 
-> **Вывод:** Выручка стабильна, 6,5–7,5 млн грн в месяц, средний чек около 7,3 тыс. грн, маржа 14–15%. Отмены (5–7%) и возвраты (4–6%) вместе съедают около 10% заказов.
+> **Finding:** Revenue is stable at 6.5–7.5M UAH per month, average order value about 7.3K UAH, margin 14–15%. Cancellations (5–7%) and returns (4–6%) together eat about 10% of orders.
 
-### 02. Воронка сайта: сессии → просмотр товара → корзина → оформление → заказ (2026)
+### 02. Site funnel: sessions → product view → cart → checkout → order (2026)
 
-**Вопрос:** на каком шаге и на каком устройстве теряем покупателей?  
-**SQL-приёмы:** агрегаты по шагам, конверсии между шагами, WITH ROLLUP для итога  
-**Запрос:** [`queries/02_funnel_conversion.sql`](queries/02_funnel_conversion.sql)
+**Question:** at which step and on which device do we lose customers?  
+**SQL techniques:** step aggregates, step-to-step conversion, WITH ROLLUP for totals  
+**Query:** [`queries/02_funnel_conversion.sql`](queries/02_funnel_conversion.sql)
 
-> **Вывод:** Приложение конвертирует в 2,2 раза лучше мобильного сайта (4,0% против 1,85%). Главная потеря на мобильном — оформление: заказ завершают только 46% начавших его. Упрощение оплаты на мобильном — самый дешёвый рычаг роста.
+> **Finding:** The app converts 2.2× better than the mobile site (4.0% vs 1.85%). The main loss on mobile is checkout: only 46% of those who start it complete the order. Simplifying mobile payment is the cheapest growth lever.
 
-### 03. Повторные покупки: доля вернувшихся и время до второго заказа по каналам привлечения
+### 03. Repeat purchases: share of returning customers and time to second order by acquisition channel
 
-**Вопрос:** какой канал приводит лояльных покупателей?  
-**SQL-приёмы:** ROW_NUMBER по покупателю, LEAD для даты следующего заказа, DATEDIFF  
-**Запрос:** [`queries/03_repeat_purchase.sql`](queries/03_repeat_purchase.sql)
+**Question:** which channel brings loyal customers?  
+**SQL techniques:** ROW_NUMBER per customer, LEAD for the next order date, DATEDIFF  
+**Query:** [`queries/03_repeat_purchase.sql`](queries/03_repeat_purchase.sql)
 
-> **Вывод:** Повторно покупают 39–44% покупателей, второй заказ — в среднем через 80 дней. Каналы отличаются слабо, лучший — прямой заход.
+> **Finding:** 39–44% of customers buy again, the second order comes on average after 80 days. Channels differ little; direct traffic is the best.
 
-### 04. Квартальные когорты: сколько покупателей вернулось за 90, 180 и 365 дней
+### 04. Quarterly cohorts: how many customers returned within 90, 180 and 365 days
 
-**Вопрос:** улучшается ли удержание новых покупателей со временем?  
-**SQL-приёмы:** когорта через CONCAT(YEAR, QUARTER), коррелированный EXISTS, условные доли  
-**Запрос:** [`queries/04_cohort_retention.sql`](queries/04_cohort_retention.sql)
+**Question:** is retention of new customers improving over time?  
+**SQL techniques:** cohort via CONCAT(YEAR, QUARTER), correlated EXISTS, conditional shares  
+**Query:** [`queries/04_cohort_retention.sql`](queries/04_cohort_retention.sql)
 
-> **Вывод:** Возврат за 90 дней — 27–31%, за год — 41–45%, удержание стабильно от когорты к когорте. Пора тестировать программу лояльности, чтобы сдвинуть эту планку.
+> **Finding:** 90-day return rate is 27–31%, one-year return rate 41–45%; retention is stable from cohort to cohort. It is time to test a loyalty program to raise this bar.
 
-### 05. ABC-анализ товаров по валовой прибыли 2026 года
+### 05. ABC analysis of products by gross profit, 2026
 
-**Вопрос:** сколько товаров дают 80% прибыли и какие из них «хвост»?  
-**SQL-приёмы:** накопительная сумма в окне, CASE, итог по классам  
-**Запрос:** [`queries/05_abc_products.sql`](queries/05_abc_products.sql)
+**Question:** how many products make 80% of profit and which ones are the "tail"?  
+**SQL techniques:** running total in a window, CASE, totals by class  
+**Query:** [`queries/05_abc_products.sql`](queries/05_abc_products.sql)
 
-> **Вывод:** Половина ассортимента (122 из 240 товаров) даёт 80% валовой прибыли, а 53 товара класса C — всего 5%. Кандидаты на вывод или пересмотр цены.
+> **Finding:** Half of the assortment (122 of 240 products) makes 80% of gross profit, while 53 class C products make only 5%. Candidates for delisting or repricing.
 
-### 06. Анализ корзины: какие категории покупают вместе (support, confidence, lift)
+### 06. Market basket analysis: which categories are bought together (support, confidence, lift)
 
-**Вопрос:** что предлагать в блоке «С этим товаром покупают»?  
-**SQL-приёмы:** самосоединение позиций заказа, метрики ассоциативных правил, LIMIT  
-**Запрос:** [`queries/06_market_basket.sql`](queries/06_market_basket.sql)
+**Question:** what to show in the "Frequently bought together" block?  
+**SQL techniques:** self-join of order items, association rule metrics, LIMIT  
+**Query:** [`queries/06_market_basket.sql`](queries/06_market_basket.sql)
 
-> **Вывод:** Больше половины заказов (53%) — из нескольких категорий. Сильнейшие связки: детские товары + красота (lift 2,0), кухня + товары для дома (1,7), ноутбуки + гаджеты (1,6). Отсюда блок «С этим покупают».
+> **Finding:** More than half of the orders (53%) include several categories. The strongest pairs: kids + beauty (lift 2.0), kitchen + home (1.7), laptops + gadgets (1.6). This feeds the "Frequently bought together" block.
 
-### 07. RFM-сегментация покупателей на 30.09.2026
+### 07. RFM segmentation of customers as of 30.09.2026
 
-**Вопрос:** кому отправлять какую рассылку?  
-**SQL-приёмы:** NTILE(5), CASE-сегменты, доли в окне  
-**Запрос:** [`queries/07_rfm_segments.sql`](queries/07_rfm_segments.sql)
+**Question:** who should get which email campaign?  
+**SQL techniques:** NTILE(5), CASE segments, window shares  
+**Query:** [`queries/07_rfm_segments.sql`](queries/07_rfm_segments.sql)
 
-> **Вывод:** Сегменты для рассылок: «Под угрозой ухода» — реактивационная скидка, «Новички» — приветственная серия, «Чемпионы» — ранний доступ к акциям.
+> **Finding:** Segments for campaigns: "At risk" — a reactivation discount, "Newcomers" — a welcome series, "Champions" — early access to promotions.
 
-### 08. Возвраты: доля возвратов по категориям, главная причина и потерянная выручка
+### 08. Returns: return rate by category, main reason and lost revenue
 
-**Вопрос:** где возвраты бьют по деньгам сильнее всего и почему?  
-**SQL-приёмы:** два уровня агрегации, ROW_NUMBER для главной причины, LEFT JOIN  
-**Запрос:** [`queries/08_returns_analysis.sql`](queries/08_returns_analysis.sql)
+**Question:** where do returns hurt revenue the most and why?  
+**SQL techniques:** two levels of aggregation, ROW_NUMBER for the main reason, LEFT JOIN  
+**Query:** [`queries/08_returns_analysis.sql`](queries/08_returns_analysis.sql)
 
-> **Вывод:** Ноутбуки и смартфоны возвращают в 5,6% случаев — вдвое чаще прочих категорий, и это 5,1 млн грн возвратов. Главная причина — «не подошли характеристики»: нужны подробные карточки и сравнение моделей.
+> **Finding:** Laptops and smartphones are returned in 5.6% of cases — twice as often as other categories — which is 5.1M UAH of returns. The main reason is "specifications did not fit": detailed product pages and model comparison are needed.
 
-### 09. Скидки: как размер скидки влияет на чек, маржу и количество позиций
+### 09. Discounts: how the discount size affects order value, margin and number of items
 
-**Вопрос:** окупаются ли промо-акции?  
-**SQL-приёмы:** группировка по CASE-корзинам, агрегаты на уровне заказа через подзапрос  
-**Запрос:** [`queries/09_discount_effect.sql`](queries/09_discount_effect.sql)
+**Question:** do promotions pay off?  
+**SQL techniques:** grouping by CASE buckets, order-level aggregates via a subquery  
+**Query:** [`queries/09_discount_effect.sql`](queries/09_discount_effect.sql)
 
-> **Вывод:** Скидка 15–20% снижает чек на 18% и почти обнуляет маржу (0,1% против 17,6% без скидки), количество товаров в заказе при этом не растёт. Крупные промо в текущем виде не окупаются.
+> **Finding:** A 15–20% discount lowers the order value by 18% and almost wipes out the margin (0.1% vs 17.6% without a discount), while the number of items per order does not grow. Large promotions in their current form do not pay off.
 
-### 10. Скорость доставки и лояльность: возвращаются ли покупатели после медленной доставки?
+### 10. Delivery speed and loyalty: do customers come back after slow delivery?
 
-**Вопрос:** стоит ли инвестировать в ускорение доставки в регионах?  
-**SQL-приёмы:** первая покупка через ROW_NUMBER, DATEDIFF, EXISTS, группировка по региону и скорости  
-**Запрос:** [`queries/10_delivery_speed_loyalty.sql`](queries/10_delivery_speed_loyalty.sql)
+**Question:** is it worth investing in faster delivery to the regions?  
+**SQL techniques:** first purchase via ROW_NUMBER, DATEDIFF, EXISTS, grouping by region and speed  
+**Query:** [`queries/10_delivery_speed_loyalty.sql`](queries/10_delivery_speed_loyalty.sql)
 
-> **Вывод:** После доставки за 1–2 дня возвращаются 47% покупателей, после 4+ дней — 35%. Ускорение доставки на Востоке и Западе напрямую влияет на повторные продажи.
+> **Finding:** After delivery in 1–2 days 47% of customers come back, after 4+ days — 35%. Faster delivery in the East and West directly drives repeat sales.
 
-### 11. Топ-3 товара в каждой категории по выручке 2026 года
+### 11. Top 3 products in each category by revenue, 2026
 
-**Вопрос:** что ставить на главную страницу категорий?  
-**SQL-приёмы:** ROW_NUMBER() OVER (PARTITION BY ...), фильтр по номеру в подзапросе  
-**Запрос:** [`queries/11_top_products_per_category.sql`](queries/11_top_products_per_category.sql)
+**Question:** what to put on category landing pages?  
+**SQL techniques:** ROW_NUMBER() OVER (PARTITION BY ...), filtering by rank in a subquery  
+**Query:** [`queries/11_top_products_per_category.sql`](queries/11_top_products_per_category.sql)
 
-> **Вывод:** Лидеры продаж в каждой категории — готовый список для витрин и рекламных кампаний.
+> **Finding:** Best sellers in each category — a ready list for storefronts and ad campaigns.
 
-### 12. Выручка по категориям и годам с подытогами (январь–сентябрь)
+### 12. Revenue by category and year with subtotals (January–September)
 
-**Вопрос:** какие категории растут быстрее магазина в целом?  
-**SQL-приёмы:** условная агрегация по годам, WITH ROLLUP, GROUPING()  
-**Запрос:** [`queries/12_rollup_category_year.sql`](queries/12_rollup_category_year.sql)
+**Question:** which categories grow faster than the store as a whole?  
+**SQL techniques:** conditional aggregation by year, WITH ROLLUP, GROUPING()  
+**Query:** [`queries/12_rollup_category_year.sql`](queries/12_rollup_category_year.sql)
 
-> **Вывод:** Магазин вырос на 18%. Быстрее всех растут детские товары (+23%), красота (+22%) и кухня (+21%), медленнее всех — товары для дома (+14%).
+> **Finding:** The store grew by 18%. The fastest growers are kids (+23%), beauty (+22%) and kitchen (+21%); the slowest is home goods (+14%).
 
-### 13. Категория первой покупки и ценность покупателя за 12 месяцев
+### 13. First-purchase category and customer value over 12 months
 
-**Вопрос:** с какой категории лучше «заходить» новым покупателям — где выгоднее реклама?  
-**SQL-приёмы:** несколько CTE, главная категория заказа через ROW_NUMBER, интервалы дат  
-**Запрос:** [`queries/13_entry_category_ltv.sql`](queries/13_entry_category_ltv.sql)
+**Question:** which category is the best entry point for new customers — where is advertising more profitable?  
+**SQL techniques:** several CTEs, main order category via ROW_NUMBER, date intervals  
+**Query:** [`queries/13_entry_category_ltv.sql`](queries/13_entry_category_ltv.sql)
 
-> **Вывод:** Покупатель, пришедший через ноутбуки, приносит за год 3,5 тыс. грн валовой прибыли — в 2,6 раза больше, чем пришедший через красоту (1,35 тыс.). При этом частота покупок у всех одинакова (около 1,8 заказа), разница — в чеке. Рекламу на привлечение выгоднее вести через технику.
+> **Finding:** A customer acquired through laptops brings 3.5K UAH of gross profit per year — 2.6× more than one acquired through beauty (1.35K). Purchase frequency is the same for everyone (about 1.8 orders); the difference is in order value. Acquisition advertising is more profitable through electronics.
 
-### 14. Хранимая процедура «карточка покупателя» для службы поддержки
+### 14. Stored procedure "customer card" for the support team
 
-**Вопрос:** как оператору быстро увидеть историю клиента по его ID?  
-**SQL-приёмы:** CREATE PROCEDURE, параметр IN, DELIMITER, несколько результирующих наборов, SIGNAL  
-**Запрос:** [`queries/14_procedure_customer_card.sql`](queries/14_procedure_customer_card.sql)
+**Question:** how can an operator quickly see a customer's history by ID?  
+**SQL techniques:** CREATE PROCEDURE, IN parameter, DELIMITER, multiple result sets, SIGNAL  
+**Query:** [`queries/14_procedure_customer_card.sql`](queries/14_procedure_customer_card.sql)
 
-> **Вывод:** Процедура выдаёт оператору профиль клиента и последние 5 заказов одним вызовом. Для несуществующего ID возвращается понятная ошибка.
+> **Finding:** The procedure gives the operator the customer profile and the last 5 orders in one call. For a non-existent ID it returns a clear error.
 
-## Структура репозитория
+## Repository structure
 
 ```
-├── data/        CSV-файлы (UTF-8)
-├── sql/         01_schema.sql — таблицы, ключи, индексы; 02_load.sql — загрузка и представление v_order_lines
-└── queries/     15 запросов, включая хранимую процедуру
+├── data/        CSV files (UTF-8)
+├── sql/         01_schema.sql — tables, keys, indexes; 02_load.sql — load and the v_order_lines view
+└── queries/     15 queries, including a stored procedure
 ```

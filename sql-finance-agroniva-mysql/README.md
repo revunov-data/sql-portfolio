@@ -1,132 +1,134 @@
-# АгроНива: финансовая отчётность агрохолдинга на SQL (MySQL)
+# AgroNiva: agri-holding financial statements in SQL (MySQL)
 
-Портфолио-проект: финансовый блок для агрохолдинга из моего Power BI-дашборда «АгроНива». Журнал проводок построен из операционных данных компании: затрат на полях, урожая и контрактов продаж. Из него SQL собирает P&L, баланс и Cash Flow.
+**🇬🇧 English** · [🇺🇦 Українська](README.uk.md) · [🇷🇺 Русский](README.ru.md)
 
-Что отличает агробизнес и показано в проекте:
-- **Учётный цикл урожая:** затраты в поле копятся в незавершённом производстве, при уборке становятся запасом зерна на складе, при продаже списываются в себестоимость по средней стоимости тонны.
-- **Маркетинговый сезон** (июль–июнь) вместо календарного года.
-- **Сегментный P&L по культурам:** аналитика `crop` в проводках.
-- **Кредитная линия под уборку** и сезонность оборотного капитала.
-- **Юнит-экономика:** себестоимость тонны и урожайность безубыточности.
-- **Валютный сценарий:** выручка в долларах, затраты в гривне.
+Portfolio project: the finance module for the agri-holding from my Power BI dashboard "AgroNiva". The journal of entries is built from the company's operating data: field costs, harvest and sales contracts. SQL then builds the P&L, balance sheet and cash flow from it.
 
-**Стек:** MySQL 8.0 · рекурсивный CTE в представлении · оконные функции (нарастающие итоги, LTM, MAX OVER) · WITH ROLLUP и GROUPING() · условная агрегация · представления.
+What makes agribusiness different and is shown in the project:
+- **Harvest accounting cycle:** field costs accumulate in work in progress, become grain inventory at harvest, and are charged to cost of sales at average cost per tonne when sold.
+- **Marketing year** (July–June) instead of the calendar year.
+- **Segment P&L by crop:** the `crop` dimension in journal lines.
+- **Harvest credit line** and working capital seasonality.
+- **Unit economics:** cost per tonne and break-even yield.
+- **FX scenario:** revenue in USD, costs in UAH.
 
-> Данные синтетические, компания вымышленная. Суммы в гривнах. Налог — единый налог 4-й группы.
+**Stack:** MySQL 8.0 · recursive CTE in a view · window functions (running totals, LTM, MAX OVER) · WITH ROLLUP and GROUPING() · conditional aggregation · views.
 
-## Данные
+> Synthetic data, fictional company. Amounts in UAH. Tax — Ukrainian single tax, group 4.
 
-| Таблица | Строк | Что внутри |
+## Data
+
+| Table | Rows | What's inside |
 |---|---|---|
-| `chart_of_accounts` | 16 | план счетов с маппингом в строки отчётов |
-| `journal_entries` | 666 | проводки: дата, описание, документ |
-| `journal_lines` | 1 339 | строки проводок: счёт, дебет, кредит, культура |
-| `sales_contracts` | 162 | продажи: культура, канал, объём, цена в USD, курс |
-| `harvest_results` | 20 | урожай по культурам и годам: площадь, валовой сбор, затраты |
+| `chart_of_accounts` | 16 | chart of accounts mapped to statement lines |
+| `journal_entries` | 666 | journal entries: date, description, document |
+| `journal_lines` | 1 339 | journal lines: account, debit, credit, crop |
+| `sales_contracts` | 162 | sales: crop, channel, volume, USD price, FX rate |
+| `harvest_results` | 20 | harvest by crop and year: area, gross harvest, costs |
 
 ```mermaid
 flowchart LR
-    F[Затраты в поле] -->|Дт 1250 Кт 2100| WIP[Незавершённое<br/>производство]
-    WIP -->|уборка: Дт 1210 Кт 1250| FG[Зерно на складе]
-    FG -->|продажа: Дт 5000 Кт 1210| COGS[Себестоимость]
-    S[Контракты продаж] -->|Дт 1100 Кт 4000| REV[Выручка]
+    F[Field costs] -->|Dr 1250 Cr 2100| WIP[Work in<br/>progress]
+    WIP -->|harvest: Dr 1210 Cr 1250| FG[Grain in storage]
+    FG -->|sale: Dr 5000 Cr 1210| COGS[Cost of sales]
+    S[Sales contracts] -->|Dr 1100 Cr 4000| REV[Revenue]
 ```
 
-## Как запустить
+## How to run
 
 ```bash
 mysql -u root -p < sql/01_schema.sql
-mysql --local-infile=1 -u root -p agroniva_fin < sql/02_load.sql    # из корня репозитория
+mysql --local-infile=1 -u root -p agroniva_fin < sql/02_load.sql    # from the repository root
 mysql -u root -p agroniva_fin < sql/03_core_views.sql
 mysql -u root -p agroniva_fin < queries/04_cash_flow_by_season.sql
 ```
 
-## Отчёты и ключевые выводы
+## Reports and key findings
 
-### 00. Контроль учёта: сбалансированность проводок и уравнение баланса
+### 00. Accounting controls: balanced entries and the balance sheet equation
 
-**Вопрос:** можно ли доверять отчётам, построенным на журнале?  
-**SQL-приёмы:** HAVING, подзапросы, условная агрегация  
-**Запрос:** [`queries/00_integrity_checks.sql`](queries/00_integrity_checks.sql)
+**Question:** can we trust reports built on the journal?  
+**SQL techniques:** HAVING, subqueries, conditional aggregation  
+**Query:** [`queries/00_integrity_checks.sql`](queries/00_integrity_checks.sql)
 
-> **Вывод:** Все проводки сбалансированы, баланс сходится в каждом из 33 месяцев, выручка в учёте совпадает с выручкой по контрактам до гривны.
+> **Finding:** All entries are balanced, the balance sheet balances in each of the 33 months, and booked revenue matches contract revenue to the hryvnia.
 
-### 01. P&L по маркетинговым сезонам (июль–июнь) и сравнение июля–сентября 2026 с 2025
+### 01. P&L by marketing year (July–June) and July–September 2026 vs 2025
 
-**Вопрос:** сколько компания зарабатывает за полный сельскохозяйственный цикл?  
-**SQL-приёмы:** агрегация по сезону из представления-календаря, разворот столбцов в строки через UNION ALL  
-**Запрос:** [`queries/01_pnl_by_season.sql`](queries/01_pnl_by_season.sql)
+**Question:** how much does the company earn over a full agricultural cycle?  
+**SQL techniques:** aggregation by season from a calendar view, unpivoting columns to rows via UNION ALL  
+**Query:** [`queries/01_pnl_by_season.sql`](queries/01_pnl_by_season.sql)
 
-> **Вывод:** Сезон 2025/26 намного сильнее 2024/25: выручка 1 342 против 1 064 млн грн, валовая маржа 33% против 22%, чистая прибыль 328 против 119 млн. Причина — засуха 2024 года: себестоимость тонны урожая 2024 была высокой. Первый квартал сезона 2026/27 слабее прошлогоднего (выручка 306 против 346 млн).
+> **Finding:** Season 2025/26 is much stronger than 2024/25: revenue 1,342 vs 1,064M UAH, gross margin 33% vs 22%, net profit 328 vs 119M. The reason is the 2024 drought: the cost per tonne of the 2024 harvest was high. The first quarter of season 2026/27 is weaker than last year (revenue 306 vs 346M).
 
-### 02. Сегментный P&L: выручка, себестоимость и валовая маржа по культурам за сезон
+### 02. Segment P&L: revenue, cost of sales and gross margin by crop and season
 
-**Вопрос:** какие культуры зарабатывают, а какие продаются почти по себестоимости?  
-**SQL-приёмы:** аналитическое измерение в проводках (crop), условная агрегация по счетам и сезонам, доля в итоге  
-**Запрос:** [`queries/02_segment_pnl_by_crop.sql`](queries/02_segment_pnl_by_crop.sql)
+**Question:** which crops make money and which are sold almost at cost?  
+**SQL techniques:** analytical dimension in journal lines (crop), conditional aggregation by account and season, share of total  
+**Query:** [`queries/02_segment_pnl_by_crop.sql`](queries/02_segment_pnl_by_crop.sql)
 
-> **Вывод:** В сезоне 2024/25 кукуруза продавалась в убыток (маржа −2%) из-за засухи. В 2025/26 лидер — рапс: 164 млн валовой прибыли при марже 46%. Пшеница даёт самую низкую маржу (22–25%).
+> **Finding:** In season 2024/25 corn was sold at a loss (margin −2%) because of the drought. In 2025/26 rapeseed leads: 164M gross profit at a 46% margin. Wheat has the lowest margin (22–25%).
 
-### 03. Баланс на пяти датах: видна сезонность агробизнеса
+### 03. Balance sheet on five dates: agribusiness seasonality
 
-**Вопрос:** как меняются запасы, посевы и долг в течение года?  
-**SQL-приёмы:** сводная по датам через условную агрегацию, итоги разделов через WITH ROLLUP, контрольная строка  
-**Запрос:** [`queries/03_balance_sheet_seasonal.sql`](queries/03_balance_sheet_seasonal.sql)
+**Question:** how do inventory, crops in the field and debt change during the year?  
+**SQL techniques:** pivot by date via conditional aggregation, section totals via WITH ROLLUP, control row  
+**Query:** [`queries/03_balance_sheet_seasonal.sql`](queries/03_balance_sheet_seasonal.sql)
 
-> **Вывод:** Баланс «дышит» вместе с сезоном. К 30 июня деньги сжаты, посевы (незавершённое производство) — около 800 млн, кредиторка поставщикам — 240–250 млн. К 31 декабря урожай уже на складе (370–475 млн), а денег 220–250 млн. Сравнивать балансы агрохолдинга на разные даты года без учёта сезона нельзя.
+> **Finding:** The balance sheet "breathes" with the season. By June 30 cash is squeezed, crops in the field (work in progress) are about 800M, payables to suppliers 240–250M. By December 31 the harvest is in storage (370–475M) and cash is 220–250M. Agri-holding balance sheets on different dates cannot be compared without accounting for the season.
 
-### 04. Cash Flow косвенным методом по сезонам 2024/25 и 2025/26
+### 04. Cash flow (indirect method) for seasons 2024/25 and 2025/26
 
-**Вопрос:** почему прибыльное хозяйство живёт на кредитной линии?  
-**SQL-приёмы:** движение по счетам за период из проводок, сборка CFO/CFI/CFF через UNION ALL, сверка с изменением денег  
-**Запрос:** [`queries/04_cash_flow_by_season.sql`](queries/04_cash_flow_by_season.sql)
+**Question:** why does a profitable farm live on a credit line?  
+**SQL techniques:** account movements for the period from the journal, building CFO/CFI/CFF via UNION ALL, reconciliation with the change in cash  
+**Query:** [`queries/04_cash_flow_by_season.sql`](queries/04_cash_flow_by_season.sql)
 
-> **Вывод:** В 2024/25 при прибыли 119 млн деньги сократились на 85 млн: 75 млн ушло в посевы, 66 млн — в технику, 110 млн — на дивиденды. В 2025/26 операционный поток вырос до 251 млн, и деньги прибавили 107 млн. Сверка с остатком на счёте 1010 сходится.
+> **Finding:** In 2024/25, with a profit of 119M, cash fell by 85M: 75M went into crops in the field, 66M into machinery and 110M into dividends. In 2025/26 operating cash flow rose to 251M and cash grew by 107M. The reconciliation with the balance of account 1010 matches.
 
-### 05. Сезонность: деньги, кредитная линия и оборотный капитал (зерно + посевы) на конец каждого месяца
+### 05. Seasonality: cash, credit line and working capital (grain + crops in the field) at each month-end
 
-**Вопрос:** когда пик потребности в финансировании и хватает ли лимита кредитной линии?  
-**SQL-приёмы:** сводная по строкам баланса, оконные MAX/MIN по сезону, флаг пика  
-**Запрос:** [`queries/05_working_capital_seasonality.sql`](queries/05_working_capital_seasonality.sql)
+**Question:** when does financing need peak and is the credit line limit enough?  
+**SQL techniques:** pivot by balance sheet lines, window MAX/MIN by season, peak flag  
+**Query:** [`queries/05_working_capital_seasonality.sql`](queries/05_working_capital_seasonality.sql)
 
-> **Вывод:** Пик долга — июль–сентябрь, перед уборкой, когда все затраты в поле, а урожай ещё не продан. Минимум денег за период — 20 млн (август 2025): запас прочности небольшой, лимит кредитной линии стоит держать с резервом.
+> **Finding:** Debt peaks in July–September, before harvest, when all costs are in the field and the crop is not yet sold. The minimum cash balance is 20M (August 2025): the safety margin is small, so the credit line limit should be kept with a reserve.
 
-### 06. Юнит-экономика культур: себестоимость тонны и гектара против цены реализации, урожайность безубыточности
+### 06. Crop unit economics: cost per tonne and per hectare vs selling price, break-even yield
 
-**Вопрос:** какие культуры выгодно сеять при нынешних ценах и сколько надо собрать, чтобы выйти в ноль?  
-**SQL-приёмы:** JOIN урожая с продажами сезона, средневзвешенная цена, вычисление точки безубыточности  
-**Запрос:** [`queries/06_unit_economics.sql`](queries/06_unit_economics.sql)
+**Question:** which crops are worth sowing at current prices and what yield is needed to break even?  
+**SQL techniques:** JOIN of harvest with season sales, weighted average price, break-even calculation  
+**Query:** [`queries/06_unit_economics.sql`](queries/06_unit_economics.sql)
 
-> **Вывод:** Кукуруза урожая 2024 убыточна: при урожайности 6,45 т/га нужно было 6,6 т/га для безубыточности. Масличные (рапс, подсолнечник) дают максимальную маржу на тонну — 5,5–7,9 тыс. грн — и выходят в ноль при урожайности всего 1,6–2 т/га.
+> **Finding:** Corn from the 2024 harvest is loss-making: with a yield of 6.45 t/ha it needed 6.6 t/ha to break even. Oilseeds (rapeseed, sunflower) give the highest margin per tonne — 5.5–7.9K UAH — and break even at yields of only 1.6–2 t/ha.
 
-### 07. Сценарий курса: как изменится валовая прибыль сезона 2025/26 при курсе доллара −10% / +10%
+### 07. FX scenario: how gross profit of season 2025/26 changes with the USD rate −10% / +10%
 
-**Вопрос:** насколько бизнес зависит от гривны? (выручка привязана к доллару, затраты — в гривне)  
-**SQL-приёмы:** таблица сценариев через UNION ALL, CROSS JOIN, пересчёт выручки, итог через WITH ROLLUP  
-**Запрос:** [`queries/07_fx_scenarios.sql`](queries/07_fx_scenarios.sql)
+**Question:** how dependent is the business on the hryvnia? (revenue is tied to USD, costs are in UAH)  
+**SQL techniques:** scenario table via UNION ALL, CROSS JOIN, revenue recalculation, totals via WITH ROLLUP  
+**Query:** [`queries/07_fx_scenarios.sql`](queries/07_fx_scenarios.sql)
 
-> **Вывод:** Выручка привязана к доллару, а затраты уже понесены в гривне, поэтому изменение курса на 10% двигает валовую прибыль сезона на ±134 млн грн (около 30%). Валовая маржа меняется с 33% до 26% при укреплении гривны на 10%.
+> **Finding:** Revenue is tied to the dollar while costs are already incurred in hryvnia, so a 10% change in the rate moves season gross profit by ±134M UAH (about 30%). Gross margin drops from 33% to 26% if the hryvnia strengthens by 10%.
 
-### 08. Финансовые коэффициенты на конец кварталов: ликвидность, долговая нагрузка, рентабельность
+### 08. Financial ratios at quarter-end: liquidity, leverage, profitability
 
-**Вопрос:** выдержит ли компания неурожайный год?  
-**SQL-приёмы:** LTM-суммы оконной рамкой ROWS 11 PRECEDING, сводная баланса, NULLIF  
-**Запрос:** [`queries/08_financial_ratios.sql`](queries/08_financial_ratios.sql)
+**Question:** can the company survive a bad harvest year?  
+**SQL techniques:** LTM sums with a ROWS 11 PRECEDING window frame, balance sheet pivot, NULLIF  
+**Query:** [`queries/08_financial_ratios.sql`](queries/08_financial_ratios.sql)
 
-> **Вывод:** Долговая нагрузка низкая (чистый долг к EBITDA меньше 1), проценты покрываются многократно. Компания переживёт ещё один неурожайный год, но дивидендную политику стоит привязать к результату сезона.
+> **Finding:** Leverage is low (net debt to EBITDA below 1) and interest is covered many times over. The company can survive another bad harvest year, but the dividend policy should be tied to the season's result.
 
-### 09. Витрина для Power BI: P&L по культурам и месяцам + пример запроса
+### 09. Power BI data mart: P&L by crop and month + sample query
 
-**Вопрос:** как отдать BI сегментную отчётность одной таблицей?  
-**SQL-приёмы:** CREATE VIEW, условная агрегация, COALESCE для «нераспределённых» затрат  
-**Запрос:** [`queries/09_views_for_powerbi.sql`](queries/09_views_for_powerbi.sql)
+**Question:** how to give BI segment reporting in one table?  
+**SQL techniques:** CREATE VIEW, conditional aggregation, COALESCE for "unallocated" costs  
+**Query:** [`queries/09_views_for_powerbi.sql`](queries/09_views_for_powerbi.sql)
 
-> **Вывод:** Витрина «культура × месяц» для Power BI: выручка, себестоимость и общие расходы. Нераспределённые расходы вынесены в отдельную строку, чтобы не искажать маржу культур.
+> **Finding:** A "crop × month" data mart for Power BI: revenue, cost of sales and overheads. Unallocated costs are kept in a separate row so as not to distort crop margins.
 
-## Структура репозитория
+## Repository structure
 
 ```
-├── data/        план счетов, журнал проводок, контракты продаж, результаты урожая (CSV)
-├── sql/         01_schema.sql, 02_load.sql, 03_core_views.sql — календарь сезонов, P&L, баланс
-└── queries/     10 запросов: контроль, P&L по сезонам и культурам, баланс, ДДС, сезонность, юнит-экономика, валютный сценарий, коэффициенты, витрина
+├── data/        chart of accounts, journal, sales contracts, harvest results (CSV)
+├── sql/         01_schema.sql, 02_load.sql, 03_core_views.sql — season calendar, P&L, balance sheet
+└── queries/     10 queries: controls, P&L by season and crop, balance sheet, cash flow, seasonality, unit economics, FX scenario, ratios, data mart
 ```

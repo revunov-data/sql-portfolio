@@ -1,20 +1,22 @@
-# ТрансЛинк: операционная аналитика перевозок на T-SQL (Microsoft SQL Server)
+# TransLink: transport operations analytics in T-SQL (Microsoft SQL Server)
 
-Портфолио-проект: анализ 36 тыс. перевозок логистической компании за 2025–2026 годы. Доставка в срок, прибыльность маршрутов, концентрация клиентов, загрузка парка, перерасход топлива, ремонты. Эти же данные используются в моём Power BI-дашборде «ТрансЛинк».
+**🇬🇧 English** · [🇺🇦 Українська](README.uk.md) · [🇷🇺 Русский](README.ru.md)
 
-**Стек:** Microsoft SQL Server 2017+ · T-SQL · CTE (в том числе рекурсивный) · оконные функции · CROSS APPLY · PIVOT · gaps-and-islands · вычисляемые столбцы · хранимая процедура · представления.
+Portfolio project: analysis of 36K shipments of a logistics company in 2025–2026. On-time delivery, route profitability, client concentration, fleet utilization, fuel overspend, repairs. The same data is used in my Power BI dashboard "TransLink".
 
-> Данные синтетические: компания вымышленная, суммы в гривнах.
+**Stack:** Microsoft SQL Server 2017+ · T-SQL · CTE (including recursive) · window functions · CROSS APPLY · PIVOT · gaps-and-islands · computed columns · stored procedure · views.
 
-## Данные
+> Synthetic data: the company is fictional, amounts in UAH.
 
-| Таблица | Строк | Что внутри |
+## Data
+
+| Table | Rows | What's inside |
 |---|---|---|
-| `shipments` | 36 347 | перевозка: клиент, маршрут, машина, вес, пробег, выручка, затраты, план/факт доставки |
-| `routes` | 15 | маршруты с координатами и типом (внутренний / международный) |
-| `vehicles` | 92 | парк: тип, грузоподъёмность, норма расхода, год выпуска |
-| `clients` | 20 | клиенты и отрасль |
-| `maintenance` | 1 932 | ремонт и простой по машине и месяцу |
+| `shipments` | 36 347 | shipment: client, route, vehicle, weight, mileage, revenue, costs, planned/actual delivery |
+| `routes` | 15 | routes with coordinates and type (domestic / international) |
+| `vehicles` | 92 | fleet: type, payload, fuel rate, model year |
+| `clients` | 20 | clients and industry |
+| `maintenance` | 1 932 | repairs and downtime by vehicle and month |
 
 ```mermaid
 erDiagram
@@ -24,141 +26,141 @@ erDiagram
     vehicles ||--o{ maintenance : vehicle_id
 ```
 
-## Как запустить
+## How to run
 
-1. Выполните `sql/01_schema.sql` в SSMS или Azure Data Studio: создаст базу `TransLink` и таблицы.
-2. Загрузите данные (режим SQLCMD, путь к папке `data` на машине с SQL Server):
+1. Run `sql/01_schema.sql` in SSMS or Azure Data Studio: it creates the `TransLink` database and tables.
+2. Load the data (SQLCMD mode, path to the `data` folder on the SQL Server machine):
    ```
    sqlcmd -S localhost -E -i sql\02_load.sql -v DataPath="C:\projects\sql-logistics-translink\data"
    ```
-3. Запускайте запросы из папки `queries/`.
+3. Run the queries from the `queries/` folder.
 
-## Запросы и ключевые выводы
+## Queries and key findings
 
-### 00. Проверка качества данных
+### 00. Data quality check
 
-**Вопрос:** нет ли нелогичных дат, нулевых пробегов и расхождений флага OTD?  
-**SQL-приёмы:** UNION ALL, CAST, условная агрегация SUM(CASE ...)  
-**Запрос:** [`queries/00_data_quality.sql`](queries/00_data_quality.sql)
+**Question:** are there illogical dates, zero mileage or OTD flag mismatches?  
+**SQL techniques:** UNION ALL, CAST, conditional aggregation SUM(CASE ...)  
+**Query:** [`queries/00_data_quality.sql`](queries/00_data_quality.sql)
 
-> **Вывод:** Флаг «вовремя» полностью совпадает с датами, перегрузов сверх грузоподъёмности нет. Данные пригодны для анализа.
+> **Finding:** The "on time" flag fully matches the dates and there is no overloading beyond payload capacity. The data is fit for analysis.
 
-### 01. Месячные KPI 2026 года: перевозки, выручка, OTD, маржа, себестоимость 1 км
+### 01. Monthly KPIs for 2026: shipments, revenue, OTD, margin, cost per km
 
-**Вопрос:** как работает компания месяц к месяцу?  
-**SQL-приёмы:** DATEFROMPARTS, агрегаты, CAST к DECIMAL, LAG для прироста  
-**Запрос:** [`queries/01_monthly_kpi.sql`](queries/01_monthly_kpi.sql)
+**Question:** how does the company perform month over month?  
+**SQL techniques:** DATEFROMPARTS, aggregates, CAST to DECIMAL, LAG for growth  
+**Query:** [`queries/01_monthly_kpi.sql`](queries/01_monthly_kpi.sql)
 
-> **Вывод:** За 2026 год маржа рейсов выросла с 13,6% в январе до 16,1% в сентябре. OTD поднялся с 91,9% до 95–96% начиная с апреля, себестоимость 1 км медленно растёт (48,2 → 49,9 грн).
+> **Finding:** In 2026 trip margin grew from 13.6% in January to 16.1% in September. OTD rose from 91.9% to 95–96% from April onwards; cost per km is slowly growing (48.2 → 49.9 UAH).
 
-### 02. Доставка вовремя (OTD) по маршрутам: худшие маршруты и отставание от цели 95%
+### 02. On-time delivery (OTD) by route: worst routes and gap to the 95% target
 
-**Вопрос:** где мы чаще всего опаздываем?  
-**SQL-приёмы:** JOIN, RANK() OVER, CASE, HAVING  
-**Запрос:** [`queries/02_otd_by_route.sql`](queries/02_otd_by_route.sql)
+**Question:** where are we late most often?  
+**SQL techniques:** JOIN, RANK() OVER, CASE, HAVING  
+**Query:** [`queries/02_otd_by_route.sql`](queries/02_otd_by_route.sql)
 
-> **Вывод:** Все пять международных маршрутов ниже цели 95% (89–91%), все внутренние — выше 96%. Проблема системная: граница и таможня, а не отдельные водители.
+> **Finding:** All five international routes are below the 95% target (89–91%), all domestic ones are above 96%. The problem is systemic — borders and customs — not individual drivers.
 
-### 03. Прибыльность маршрутов: маржа, выручка и прибыль на км, квартиль
+### 03. Route profitability: margin, revenue and profit per km, quartile
 
-**Вопрос:** какие маршруты кормят компанию, а какие работают «в ноль»?  
-**SQL-приёмы:** агрегаты, NTILE(4), доля в итоге через SUM() OVER ()  
-**Запрос:** [`queries/03_route_profitability.sql`](queries/03_route_profitability.sql)
+**Question:** which routes feed the company and which run at break-even?  
+**SQL techniques:** aggregates, NTILE(4), share of total via SUM() OVER ()  
+**Query:** [`queries/03_route_profitability.sql`](queries/03_route_profitability.sql)
 
-> **Вывод:** Львов → Жешув (маржа 3,4%) и Львов → Одесса (6,1%) работают почти в ноль. Одесса → Бухарест при марже 27% и выручке 86 млн — главный «кормилец».
+> **Finding:** Lviv → Rzeszow (margin 3.4%) and Lviv → Odesa (6.1%) run almost at break-even. Odesa → Bucharest with a 27% margin and 86M revenue is the main "breadwinner".
 
-### 04. ABC-анализ клиентов по выручке 2026 года и рост к 2025 (январь–сентябрь)
+### 04. ABC analysis of clients by 2026 revenue and growth vs 2025 (January–September)
 
-**Вопрос:** от кого зависит выручка и кто растёт?  
-**SQL-приёмы:** накопительная доля SUM() OVER (ORDER BY ... ROWS UNBOUNDED PRECEDING), условная агрегация  
-**Запрос:** [`queries/04_client_abc.sql`](queries/04_client_abc.sql)
+**Question:** whom does revenue depend on and who is growing?  
+**SQL techniques:** cumulative share SUM() OVER (ORDER BY ... ROWS UNBOUNDED PRECEDING), conditional aggregation  
+**Query:** [`queries/04_client_abc.sql`](queries/04_client_abc.sql)
 
-> **Вывод:** Пять клиентов дают 73% выручки (класс A), крупнейший — ФармаЛюкс (23%). Высокая концентрация — риск: потеря одного клиента ощутимо ударит по выручке.
+> **Finding:** Five clients make 73% of revenue (class A); the largest is PharmaLux (23%). High concentration is a risk: losing one client would hit revenue noticeably.
 
-### 05. Опоздания: на сколько дней опаздываем, по типу маршрута и сезону
+### 05. Delays: how many days late, by route type and season
 
-**Вопрос:** зимой опаздываем чаще? Насколько сильно?  
-**SQL-приёмы:** DATEDIFF, CASE по месяцу (сезон), AVG по подмножеству  
-**Запрос:** [`queries/05_delay_analysis.sql`](queries/05_delay_analysis.sql)
+**Question:** are we late more often in winter? By how much?  
+**SQL techniques:** DATEDIFF, CASE by month (season), AVG over a subset  
+**Query:** [`queries/05_delay_analysis.sql`](queries/05_delay_analysis.sql)
 
-> **Вывод:** Зимой доля опозданий на международных маршрутах вырастает до 13,7%, на внутренних — до 6,5%. Зимние нормативы сроков доставки стоит пересмотреть.
+> **Finding:** In winter the share of late deliveries rises to 13.7% on international routes and 6.5% on domestic ones. Winter delivery time standards should be reviewed.
 
-### 06. Серии опозданий подряд по клиентам (задача «острова»)
+### 06. Streaks of consecutive delays by client (islands problem)
 
-**Вопрос:** у каких клиентов было 3+ опоздания подряд — им нужен звонок аккаунт-менеджера  
-**SQL-приёмы:** разность двух ROW_NUMBER для выделения серий (gaps-and-islands)  
-**Запрос:** [`queries/06_late_streaks.sql`](queries/06_late_streaks.sql)
+**Question:** which clients had 3+ late deliveries in a row — they need a call from the account manager  
+**SQL techniques:** difference of two ROW_NUMBERs to identify streaks (gaps-and-islands)  
+**Query:** [`queries/06_late_streaks.sql`](queries/06_late_streaks.sql)
 
-> **Вывод:** У 5 клиентов в 2026 году были серии из 3 опозданий подряд, среди них ключевые ФармаЛюкс и ГидроСнаб.
+> **Finding:** In 2026, 5 clients had streaks of 3 late deliveries in a row, including key accounts PharmaLux and HydroSupply.
 
-### 07. Загрузка парка по типам ТС: доля дней, когда машина была в рейсе (2026)
+### 07. Fleet utilization by vehicle type: share of days a vehicle was on a trip (2026)
 
-**Вопрос:** хватает ли машин и где простаивает техника?  
-**SQL-приёмы:** рекурсивный CTE-календарь, JOIN по диапазону дат, COUNT(DISTINCT) машино-дней  
-**Запрос:** [`queries/07_fleet_utilization.sql`](queries/07_fleet_utilization.sql)
+**Question:** do we have enough vehicles and where does equipment stand idle?  
+**SQL techniques:** recursive CTE calendar, JOIN on a date range, COUNT(DISTINCT) vehicle-days  
+**Query:** [`queries/07_fleet_utilization.sql`](queries/07_fleet_utilization.sql)
 
-> **Вывод:** Фуры и рефрижераторы загружены на 95–98%: парк работает на пределе, нужны дополнительные машины. Грузовики 10 т и фургоны — около 70%, там есть резерв.
+> **Finding:** Semi-trailers and reefers are 95–98% utilized: the fleet works at its limit and more vehicles are needed. 10 t trucks and vans are at about 70%, so there is spare capacity.
 
-### 08. Перерасход топлива: фактический расход л/100 км против нормы по машинам
+### 08. Fuel overspend: actual consumption L/100 km vs standard by vehicle
 
-**Вопрос:** какие машины «пьют» больше нормы — проверить технику и водителей  
-**SQL-приёмы:** агрегат по машине, сравнение с нормой, TOP с ORDER BY, вычисление возраста  
-**Запрос:** [`queries/08_fuel_efficiency.sql`](queries/08_fuel_efficiency.sql)
+**Question:** which vehicles "drink" more than the standard — check equipment and drivers  
+**SQL techniques:** aggregate by vehicle, comparison with the standard, TOP with ORDER BY, age calculation  
+**Query:** [`queries/08_fuel_efficiency.sql`](queries/08_fuel_efficiency.sql)
 
-> **Вывод:** Средний перерасход топлива — около 4% к норме, худшие машины — до 6% (грузовики 10 т). Лидеры перерасхода — кандидаты на диагностику.
+> **Finding:** Average fuel overspend is about 4% above standard, the worst vehicles reach 6% (10 t trucks). The top overspenders are candidates for diagnostics.
 
-### 09. Стоимость ремонта и простоя в зависимости от возраста машины
+### 09. Repair and downtime cost depending on vehicle age
 
-**Вопрос:** когда выгоднее обновлять парк?  
-**SQL-приёмы:** CROSS APPLY для вычисляемой группы, агрегаты, затраты на км пробега  
-**Запрос:** [`queries/09_maintenance_by_age.sql`](queries/09_maintenance_by_age.sql)
+**Question:** when is it more profitable to renew the fleet?  
+**SQL techniques:** CROSS APPLY for a computed group, aggregates, cost per km  
+**Query:** [`queries/09_maintenance_by_age.sql`](queries/09_maintenance_by_age.sql)
 
-> **Вывод:** Машины 8+ лет обходятся в ремонте в 2,6 раза дороже новых (367 тыс. против 140 тыс. грн) и простаивают в 2,5 раза дольше. Аргумент для программы обновления парка.
+> **Finding:** Vehicles 8+ years old cost 2.6× more in repairs than new ones (367K vs 140K UAH) and stand idle 2.5× longer. An argument for a fleet renewal program.
 
-### 10. Сводная: выручка по услугам и кварталам (оператор PIVOT)
+### 10. Pivot: revenue by service and quarter (PIVOT operator)
 
-**Вопрос:** какие услуги растут быстрее?  
-**SQL-приёмы:** PIVOT, DATEPART(QUARTER), конкатенация строк  
-**Запрос:** [`queries/10_pivot_service_quarter.sql`](queries/10_pivot_service_quarter.sql)
+**Question:** which services grow faster?  
+**SQL techniques:** PIVOT, DATEPART(QUARTER), string concatenation  
+**Query:** [`queries/10_pivot_service_quarter.sql`](queries/10_pivot_service_quarter.sql)
 
-> **Вывод:** Быстрее всех растёт FTL: 60 → 80 млн грн в третьем квартале к прошлому году. Экспресс растёт тоже, но с малой базы.
+> **Finding:** FTL grows fastest: 60 → 80M UAH in Q3 vs last year. Express is growing too, but from a small base.
 
-### 11. Топ-3 клиента на каждом международном маршруте (2026)
+### 11. Top 3 clients on each international route (2026)
 
-**Вопрос:** кто основные заказчики загранперевозок — с ними обсуждаем долгосрочные контракты  
-**SQL-приёмы:** CROSS APPLY с TOP (n) — «топ-N в группе»  
-**Запрос:** [`queries/11_top_clients_per_route.sql`](queries/11_top_clients_per_route.sql)
+**Question:** who are the main customers for cross-border shipments — we discuss long-term contracts with them  
+**SQL techniques:** CROSS APPLY with TOP (n) — "top N per group"  
+**Query:** [`queries/11_top_clients_per_route.sql`](queries/11_top_clients_per_route.sql)
 
-> **Вывод:** По каждому международному маршруту — три главных заказчика. С ними обсуждаем годовые контракты и фиксированные тарифы.
+> **Finding:** For each international route — the three main customers. We discuss annual contracts and fixed rates with them.
 
-### 12. Выручка нарастающим итогом с начала года: 2026 против 2025
+### 12. Year-to-date revenue: 2026 vs 2025
 
-**Вопрос:** насколько мы опережаем прошлый год на каждый месяц?  
-**SQL-приёмы:** нарастающий итог SUM() OVER (PARTITION BY ... ORDER BY ... ROWS UNBOUNDED PRECEDING), самосоединение по месяцу  
-**Запрос:** [`queries/12_running_total.sql`](queries/12_running_total.sql)
+**Question:** how far ahead of last year are we in each month?  
+**SQL techniques:** running total SUM() OVER (PARTITION BY ... ORDER BY ... ROWS UNBOUNDED PRECEDING), self-join by month  
+**Query:** [`queries/12_running_total.sql`](queries/12_running_total.sql)
 
-> **Вывод:** Отрыв от прошлого года нарастает: +16% к январю, +24% нарастающим итогом к сентябрю.
+> **Finding:** The lead over last year is widening: +16% in January, +24% year-to-date by September.
 
-### 13. Хранимая процедура: отчёт по маршрутам за произвольный период
+### 13. Stored procedure: route report for any period
 
-**Вопрос:** как дать диспетчерам отчёт без написания SQL?  
-**SQL-приёмы:** CREATE OR ALTER PROCEDURE, параметры с значениями по умолчанию, проверка входных данных, THROW  
-**Запрос:** [`queries/13_proc_route_report.sql`](queries/13_proc_route_report.sql)
+**Question:** how to give dispatchers a report without writing SQL?  
+**SQL techniques:** CREATE OR ALTER PROCEDURE, parameters with default values, input validation, THROW  
+**Query:** [`queries/13_proc_route_report.sql`](queries/13_proc_route_report.sql)
 
-> **Вывод:** Процедура отдаёт отчёт по маршрутам за любой период и проверяет корректность дат. Диспетчеру достаточно вызвать её с параметрами.
+> **Finding:** The procedure returns a route report for any period and validates the dates. A dispatcher just calls it with parameters.
 
-### 14. Представление для Power BI: перевозка + справочники + рассчитанные поля
+### 14. Power BI view: shipment + dimensions + calculated fields
 
-**Вопрос:** как отдать BI плоскую таблицу с готовыми метриками?  
-**SQL-приёмы:** CREATE OR ALTER VIEW, JOIN справочников, DATEDIFF, IIF  
-**Запрос:** [`queries/14_view_for_powerbi.sql`](queries/14_view_for_powerbi.sql)
+**Question:** how to give BI a flat table with ready metrics?  
+**SQL techniques:** CREATE OR ALTER VIEW, JOIN of dimension tables, DATEDIFF, IIF  
+**Query:** [`queries/14_view_for_powerbi.sql`](queries/14_view_for_powerbi.sql)
 
-> **Вывод:** Плоское представление для Power BI: справочники уже присоединены, прибыль и задержка посчитаны.
+> **Finding:** A flat view for Power BI: dimensions are already joined, profit and delay are calculated.
 
-## Структура репозитория
+## Repository structure
 
 ```
-├── data/        CSV-файлы (UTF-8)
-├── sql/         01_schema.sql — база, таблицы, индексы; 02_load.sql — BULK INSERT
-└── queries/     15 запросов: аналитика, процедура, представление для BI
+├── data/        CSV files (UTF-8)
+├── sql/         01_schema.sql — database, tables, indexes; 02_load.sql — BULK INSERT
+└── queries/     15 queries: analytics, procedure, BI view
 ```
