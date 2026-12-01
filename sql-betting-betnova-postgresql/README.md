@@ -1,6 +1,6 @@
 # BetNova: player retention, LTV and segmentation in SQL (PostgreSQL)
 
-**🇬🇧 English** · [🇺🇦 Українська](README.uk.md) · [🇷🇺 Русский](README.ru.md)
+**🇬🇧 English** · [🇪🇸 Español](README.es.md) · [🇺🇦 Українська](README.uk.md) · [🇷🇺 Русский](README.ru.md)
 
 Portfolio project: product analytics for a sports betting company based on player-level data. Cohorts, retention, LTV vs acquisition cost, RFM segmentation, churn, revenue concentration and bonus-abuse detection.
 

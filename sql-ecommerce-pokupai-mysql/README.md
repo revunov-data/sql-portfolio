@@ -1,6 +1,6 @@
 # Online store "Pokupai": sales, funnel, basket and loyalty in SQL (MySQL)
 
-**🇬🇧 English** · [🇺🇦 Українська](README.uk.md) · [🇷🇺 Русский](README.ru.md)
+**🇬🇧 English** · [🇪🇸 Español](README.es.md) · [🇺🇦 Українська](README.uk.md) · [🇷🇺 Русский](README.ru.md)
 
 Portfolio project: e-commerce analytics for January 2024 — September 2026. Site funnel, repeat purchases and cohorts, ABC analysis, market basket analysis (support / confidence / lift), RFM, returns, discount effect, impact of delivery speed on loyalty.
 

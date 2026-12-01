@@ -1,6 +1,6 @@
 # TransLink: transport operations analytics in T-SQL (Microsoft SQL Server)
 
-**🇬🇧 English** · [🇺🇦 Українська](README.uk.md) · [🇷🇺 Русский](README.ru.md)
+**🇬🇧 English** · [🇪🇸 Español](README.es.md) · [🇺🇦 Українська](README.uk.md) · [🇷🇺 Русский](README.ru.md)
 
 Portfolio project: analysis of 36K shipments of a logistics company in 2025–2026. On-time delivery, route profitability, client concentration, fleet utilization, fuel overspend, repairs. The same data is used in my Power BI dashboard "TransLink".
 

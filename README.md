@@ -1,6 +1,6 @@
 # SQL portfolio — Mykhailo Revunov
 
-**🇬🇧 English** · [🇺🇦 Українська](README.uk.md) · [🇷🇺 Русский](README.ru.md)
+**🇬🇧 English** · [🇪🇸 Español](README.es.md) · [🇺🇦 Українська](README.uk.md) · [🇷🇺 Русский](README.ru.md)
 
 Six SQL projects on realistic synthetic business data: product and sales analytics, plus financial statements built from double-entry journal entries.
 
@@ -15,6 +15,6 @@ Six SQL projects on realistic synthetic business data: product and sales analyti
 | 5 | [TechnoDistribution — 3 financial statements](sql-finance-statements-postgresql/README.md) | Electronics distributor | PostgreSQL | P&L, balance sheet, cash flow (indirect + direct) from journal entries, budget vs actual, ratios |
 | 6 | [AgroNiva — agri-holding financials](sql-finance-agroniva-mysql/README.md) | Agriculture | MySQL 8 | Seasonal P&L by crop, WIP → inventory → COGS, working capital, unit economics, FX scenarios |
 
-Each folder contains: README (business questions, data schema, key findings) in English, Ukrainian and Russian, `sql/` (schema and load scripts), `queries/` (analysis queries), `data/` (CSV). PostgreSQL projects also include `results/` with query output.
+Each folder contains: README (business questions, data schema, key findings) in English, Spanish, Ukrainian and Russian, `sql/` (schema and load scripts), `queries/` (analysis queries), `data/` (CSV). PostgreSQL projects also include `results/` with query output.
 
 > All data is synthetic; companies are fictional.

@@ -1,6 +1,6 @@
 # AgroNiva: agri-holding financial statements in SQL (MySQL)
 
-**🇬🇧 English** · [🇺🇦 Українська](README.uk.md) · [🇷🇺 Русский](README.ru.md)
+**🇬🇧 English** · [🇪🇸 Español](README.es.md) · [🇺🇦 Українська](README.uk.md) · [🇷🇺 Русский](README.ru.md)
 
 Portfolio project: the finance module for the agri-holding from my Power BI dashboard "AgroNiva". The journal of entries is built from the company's operating data: field costs, harvest and sales contracts. SQL then builds the P&L, balance sheet and cash flow from it.
 

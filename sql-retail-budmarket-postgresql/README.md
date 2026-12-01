@@ -1,6 +1,6 @@
 # DIY hypermarket chain "BudMarket" analytics in SQL (PostgreSQL)
 
-**🇬🇧 English** · [🇺🇦 Українська](README.uk.md) · [🇷🇺 Русский](README.ru.md)
+**🇬🇧 English** · [🇪🇸 Español](README.es.md) · [🇺🇦 Українська](README.uk.md) · [🇷🇺 Русский](README.ru.md)
 
 Portfolio project: I answer the questions of the owner of a building-materials hypermarket chain with SQL queries on the 2025–2026 sales database. The same data is used in my Power BI dashboard "BudMarket".
 

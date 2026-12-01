@@ -1,6 +1,6 @@
 # TechnoDistribution: three financial statements from journal entries in SQL (PostgreSQL)
 
-**🇬🇧 English** · [🇺🇦 Українська](README.uk.md) · [🇷🇺 Русский](README.ru.md)
+**🇬🇧 English** · [🇪🇸 Español](README.es.md) · [🇺🇦 Українська](README.uk.md) · [🇷🇺 Русский](README.ru.md)
 
 Portfolio project: I build the income statement, balance sheet and cash flow statement (indirect and direct methods) from a journal of entries, the way a real accounting system does. The statements reconcile with each other: the balance sheet balances every month and the change in cash in the cash flow matches the account balance.
 
